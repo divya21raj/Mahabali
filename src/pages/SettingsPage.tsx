@@ -262,6 +262,11 @@ export function SettingsPage() {
           On iPhone, open this site in Safari, tap Share, then Add to Home Screen. After the first load it works
           offline.
         </p>
+        <p className="mt-3 text-sm">
+          <a className="text-accent" href={`${import.meta.env.BASE_URL}privacy.html`}>
+            Privacy
+          </a>
+        </p>
       </Card>
       <RestoreDialog file={pending} busy={busy} onClose={() => setPending(null)} onConfirm={(mode) => void confirmRestore(mode)} />
     </div>
