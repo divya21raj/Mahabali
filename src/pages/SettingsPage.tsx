@@ -184,13 +184,14 @@ export function SettingsPage() {
                 onChange={(value) => void updateSettings({ autoBackup: value === 'on' })}
                 options={[
                   { id: 'off', label: 'Off' },
-                  { id: 'on', label: 'After each save' },
+                  { id: 'on', label: 'Weekly' },
                 ]}
               />
             </div>
             <p className="text-xs leading-relaxed text-muted">
-              After a workout is saved, upload a backup when you are online and signed in. A failed backup does not undo
-              the workout.
+              Weekly backup runs when you open the app, if the last successful backup is at least 7 days old. The phone
+              cannot upload while the app is closed. Use Back up now anytime. A failed backup does not change your
+              workouts.
             </p>
             {connected ? (
               <>

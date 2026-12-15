@@ -20,7 +20,6 @@ import { errorMessage } from '../lib/errors.ts';
 import { formatDurationFromTimes, formatLongDate, formatPrevious, formatTimestamp } from '../lib/format.ts';
 import { muscleLabel, nextSetType, SET_TYPE_LABELS, WORKOUT_TITLE_SUGGESTIONS } from '../lib/labels.ts';
 import { recentLoggedExercises } from '../lib/metrics.ts';
-import { runAutoBackup } from '../services/sync.ts';
 import type { Exercise, WeightUnit, WorkoutStatus } from '../types/models.ts';
 import { weightForInput, weightStep } from '../lib/units.ts';
 import {
@@ -214,9 +213,8 @@ export function WorkoutFormPage() {
       await persist({ ...form, status }, status);
       clearEditorState(form.id);
       if (status === 'completed') {
-        const backupMessage = await runAutoBackup();
         navigate('/workouts');
-        toast(backupMessage ?? success);
+        toast(success);
       } else {
         navigate('/workouts');
         toast(success);
@@ -244,8 +242,6 @@ export function WorkoutFormPage() {
       setBaseline(saved);
       setSaveLabel('Saved');
       toast('Workout updated');
-      const backupMessage = await runAutoBackup();
-      if (backupMessage) toast(backupMessage);
     } catch (err) {
       setError(errorMessage(err, 'Could not save the workout.'));
     }

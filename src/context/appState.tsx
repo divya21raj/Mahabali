@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { openDatabase } from '../db/db.ts';
 import { ensureBuiltinExercises, ensureSettings, loadBackupData } from '../db/repository.ts';
 import { errorMessage } from '../lib/errors.ts';
+import { runWeeklyBackupIfDue } from '../services/sync.ts';
 import type { TrainingLog } from '../lib/metrics.ts';
 import type { Settings, ThemePreference } from '../types/models.ts';
 
@@ -48,6 +49,11 @@ export function TrainingProvider({ children }: { children: ReactNode }) {
 
   const settings = useLiveQuery(() => (ready ? ensureSettings() : undefined), [ready]);
   useTheme(settings?.theme ?? 'system');
+
+  useEffect(() => {
+    if (!ready) return;
+    void runWeeklyBackupIfDue();
+  }, [ready]);
 
   if (error) {
     return (
