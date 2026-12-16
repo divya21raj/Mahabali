@@ -2,7 +2,8 @@ import { BUILTIN_EXERCISES } from '../data/builtins.ts';
 import type { BackupData, BackupFile, RestoreMode, RestorePlan } from '../lib/backup.ts';
 import { APP_SCHEMA_VERSION, BACKUP_APP_ID, parseBackup, planRestore } from '../lib/backup.ts';
 import { isEarlierSession } from '../lib/dates.ts';
-import type { WorkoutInput } from '../lib/workoutForm.ts';
+import { editorIsNewer, listEditorStates } from '../lib/editorStorage.ts';
+import { isEmptyForm, toWorkoutInput, type WorkoutInput } from '../lib/workoutForm.ts';
 import type {
   BodyWeightEntry,
   Exercise,
@@ -218,6 +219,21 @@ export async function saveWorkout(input: WorkoutInput): Promise<void> {
       await upsertBodyWeightInTransaction(input.date, input.bodyWeight, input.bodyWeightUnit, now);
     }
   });
+}
+
+/**
+ * Copy editor snapshots into IndexedDB when a phone closed the app before the
+ * database write finished. localStorage is updated synchronously on each edit.
+ */
+export async function recoverEditorSnapshots(): Promise<void> {
+  const settings = await ensureSettings();
+  for (const stored of listEditorStates()) {
+    if (isEmptyForm(stored.form)) continue;
+    const existing = await db.workouts.get(stored.form.id);
+    if (!editorIsNewer(stored.savedAt, existing?.updatedAt ?? null)) continue;
+    const status = stored.form.status === 'completed' ? 'completed' : 'draft';
+    await saveWorkout(toWorkoutInput(stored.form, status, settings.weightUnit));
+  }
 }
 
 export async function deleteWorkout(id: string): Promise<void> {

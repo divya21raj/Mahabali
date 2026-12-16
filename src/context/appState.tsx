@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { openDatabase } from '../db/db.ts';
-import { ensureBuiltinExercises, ensureSettings, loadBackupData } from '../db/repository.ts';
+import { ensureBuiltinExercises, ensureSettings, loadBackupData, recoverEditorSnapshots } from '../db/repository.ts';
 import { errorMessage } from '../lib/errors.ts';
 import { runWeeklyBackupIfDue } from '../services/sync.ts';
 import type { TrainingLog } from '../lib/metrics.ts';
@@ -25,6 +25,7 @@ export function TrainingProvider({ children }: { children: ReactNode }) {
         await openDatabase();
         await ensureBuiltinExercises();
         await ensureSettings();
+        await recoverEditorSnapshots();
         if (!cancelled) setReady(true);
       } catch (err) {
         if (!cancelled) setError(errorMessage(err, 'Could not open your workout data.'));

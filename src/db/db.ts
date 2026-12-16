@@ -36,6 +36,9 @@ export const db = new MahabaliDB();
 export async function openDatabase(): Promise<void> {
   try {
     await db.open();
+    if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+      void navigator.storage.persist();
+    }
   } catch {
     throw new Error(
       'This browser could not open local storage. Workouts stay on this device, so Mahabali needs IndexedDB. Private browsing can block it.',

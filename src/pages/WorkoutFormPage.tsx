@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, Copy, Minus, Plus, Trash } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useBlocker } from 'react-router';
 import { EditorShell } from '../components/Screen.tsx';
@@ -15,7 +15,7 @@ import {
   saveWorkout,
   type WorkoutDetail,
 } from '../db/repository.ts';
-import { clearEditorState, readEditorState, writeEditorState } from '../lib/editorStorage.ts';
+import { clearEditorState, editorIsNewer, readEditorState, writeEditorState } from '../lib/editorStorage.ts';
 import { errorMessage } from '../lib/errors.ts';
 import { formatDurationFromTimes, formatLongDate, formatPrevious, formatTimestamp } from '../lib/format.ts';
 import { muscleLabel, nextSetType, SET_TYPE_LABELS, WORKOUT_TITLE_SUGGESTIONS } from '../lib/labels.ts';
@@ -99,8 +99,8 @@ export function WorkoutFormPage() {
       const dbForm = detailToForm(detail, bodyWeight, unitRef.current);
       const withLabels = await withPrevious(dbForm, unitRef.current);
       if (cancelled) return;
-      const session = readEditorState(id);
-      const initial = session ?? withLabels;
+      const stored = readEditorState(id);
+      const initial = stored && editorIsNewer(stored.savedAt, withLabels.updatedAt) ? stored.form : withLabels;
       lastSaved.current = JSON.stringify(withLabels);
       bodyWeightTouched.current = false;
       setBaseline(JSON.stringify(withLabels));
@@ -112,9 +112,13 @@ export function WorkoutFormPage() {
     };
   }, [id]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!form || !ready) return;
     writeEditorState(form);
+  }, [form, ready]);
+
+  useEffect(() => {
+    if (!form || !ready) return;
     if (form.status !== 'draft' || isEmptyForm(form) || JSON.stringify(form) === lastSaved.current) return;
     const scheduled = generation.current;
     const snapshot = form;
@@ -144,20 +148,20 @@ export function WorkoutFormPage() {
   useEffect(() => {
     const flushDraft = () => {
       const current = formRef.current;
-      if (!current || allowLeave.current || current.status !== 'draft') return;
-      if (isEmptyForm(current)) {
-        clearEditorState(current.id);
-        void deleteWorkout(current.id);
-        return;
-      }
+      if (!current || allowLeave.current || current.status !== 'draft' || isEmptyForm(current)) return;
       writeEditorState(current);
       void persist(current, 'draft');
     };
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flushDraft();
+    };
     window.addEventListener('hashchange', flushDraft);
     window.addEventListener('pagehide', flushDraft);
+    document.addEventListener('visibilitychange', onHide);
     return () => {
       window.removeEventListener('hashchange', flushDraft);
       window.removeEventListener('pagehide', flushDraft);
+      document.removeEventListener('visibilitychange', onHide);
     };
   }, [persist]);
 
